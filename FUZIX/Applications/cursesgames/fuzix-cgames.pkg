@@ -1,0 +1,14 @@
+package  cursesgames
+if-file  invaders
+
+f 0755 /usr/games/invaders      invaders
+f 0755 /usr/games/sudoku	sudoku
+
+if-file yuk
+
+f 0755 /usr/games/yuk      yuk
+
+if-file cent
+
+f 0755 /usr/games/cent      cent
+f 0644 /usr/lib/games/cent.txt cent.txt

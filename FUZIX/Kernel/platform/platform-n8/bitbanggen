@@ -1,0 +1,40 @@
+#!/bin/sh
+( cat keyboard.hdr
+template <../..//dev/ps2bitbang-z80.tmpl kbd 0x84 0x86 255 255 kbd_bit_in kbd_bit_out \
+"	in	a, (0x86)
+	and	0xDF
+	or	0x10
+	out	(0x86), a
+" "	in	a, (0x85)
+	and	2
+" "	in	a, (0x86)
+	or	0x20
+	out	(0x86), a
+" "	in	a, (0x86)
+	and	0xDF
+	out	(0x86), a
+" "	in	a, (0x86)
+	and	0xFD
+	out	(0x86), a
+"
+) >keyboard.S
+
+( cat mouse.hdr
+template <../../dev/ps2bitbang-z80.tmpl mouse 0x84 0x86 255 255 mouse_bit_in mouse_bit_out \
+"	in	a, (0x86)
+	and	0x7F
+	or	0x40
+	out	(0x86),a
+" "	in	a,(0x85)
+	and	8
+" "	in	a,(0x86)
+	or	0x80
+	out	(0x86),a
+" "	in	a, (0x86)
+	and	0x7F
+	out	(0x86),a
+" "	in	a, (0x86)
+	and	0xBF
+	out	(0x86),a
+"
+) >mouse.S

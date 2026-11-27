@@ -1,0 +1,68 @@
+#include <kernel.h>
+#include <kdata.h>
+#include <printf.h>
+#include <devtty.h>
+#include <z180.h>
+#include "config.h"
+#ifdef CONFIG_P112_FLOPPY
+#include "devfd.h"
+#endif
+
+uint16_t ramtop = PROGTOP;
+extern unsigned char irqvector;
+struct blkbuf *bufpool_end = bufpool + NBUFS; /* minimal for boot -- expanded after we're done with _DISCARD */
+
+void plt_discard(void)
+{
+    while(bufpool_end < (struct blkbuf*)(KERNTOP - sizeof(struct blkbuf))){
+        memset(bufpool_end, 0, sizeof(struct blkbuf));
+#if BF_FREE != 0
+        bufpool_end->bf_busy = BF_FREE; /* redundant when BF_FREE == 0 */
+#endif
+        bufpool_end->bf_dev = NO_DEVICE;
+        bufpool_end++;
+    }
+}
+
+void z180_timer_interrupt(void)
+{
+    static uint8_t fd_div;
+    unsigned char a;
+
+    /* we have to read both of these registers in order to reset the timer */
+    a = in(TIME_TCR);
+    a = in(TIME_TMDR0L);
+    used(a);
+
+    /* fd_tick() expects a 1/20ths interrupt but we run the timer at 40Hz */
+#ifdef CONFIG_P112_FLOPPY
+    if (fd_div ^= 1)
+        fd_tick();
+#endif
+
+    timer_interrupt();
+}
+
+void plt_interrupt(void)
+{
+    switch(irqvector){
+        case Z180_INT0:
+            tty_pollirq_escc();
+            return;
+        case Z180_INT2:
+            tty_pollirq_com1();
+            return;
+        case Z180_INT_TIMER0:
+            z180_timer_interrupt(); 
+            return;
+        case Z180_INT_ASCI0:
+            tty_irq_asci0();
+            return;
+        case Z180_INT_ASCI1:
+            tty_irq_asci1();
+            return;
+        default:
+            kprintf("[int:%d?]", irqvector);
+            return;
+    }
+}

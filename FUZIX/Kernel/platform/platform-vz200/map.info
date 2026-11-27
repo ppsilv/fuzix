@@ -1,0 +1,4 @@
+# Reserved spaces
+R 0000-3FFF
+I 6800-6FFF
+V 7000-71FF

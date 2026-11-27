@@ -1,0 +1,2 @@
+APPOTHER =
+include Makefile.common

@@ -1,0 +1,97 @@
+#include <kernel.h>
+#include <kdata.h>
+#include <printf.h>
+
+extern uint8_t bufdata[];
+
+/* We put the helpers in overlay4 specifically so they are safe to use this
+   way */
+void blktok(void *kaddr, struct blkbuf *buf, uint16_t off, uint16_t len)
+{
+    memcpy(kaddr, buf->__bf_data + off, len);
+}
+
+void blkfromk(void *kaddr, struct blkbuf *buf, uint16_t off, uint16_t len)
+{
+    memcpy(buf->__bf_data + off, kaddr, len);
+}
+
+/*
+ *	Our _uput lives in the bank with the buffers
+ */
+void blktou(void *uaddr, struct blkbuf *buf, uint16_t off, uint16_t len)
+{
+    _uput(buf->__bf_data + off, uaddr, len);
+}
+
+void blkfromu(void *uaddr, struct blkbuf *buf, uint16_t off, uint16_t len)
+{
+    _uget(uaddr, buf->__bf_data + off , len);
+}
+
+static uint8_t scratchbuf[64];
+
+/* Worst case is needing to copy over about 64 bytes */
+void *blkptr(struct blkbuf *buf, uint16_t offset, uint16_t len)
+{
+    if (len > 64)
+        panic("blkptr");
+    memcpy(scratchbuf, buf->__bf_data + offset, len);
+    return scratchbuf;
+}
+
+void blkzero(struct blkbuf *buf)
+{
+    memset(buf->__bf_data, 0, BLKSIZE);
+}
+
+/* This is called at start up to assign data to the first buffers, and then
+   again to assign data to the extra allocated buffers */
+
+static bufptr bnext = bufpool;
+uint8_t *bdnext = bufdata;
+
+void bufsetup(void)
+{
+    bufptr bp;
+
+    for(bp = bnext; bp < bufpool_end; ++bp) {
+        bp->__bf_data = bdnext;
+        bdnext += BLKSIZE;
+    }
+    bnext = bp;
+}
+
+/*
+ *	Scratch buffers for syscall arguments - until we can rework
+ *	execve and realloc to avoid this need
+ */
+
+static uint8_t tmp[2][BLKSIZE];
+static uint8_t tfree = 3;
+
+void tmpfree(void *p)
+{
+  if (p == tmp[0]) {
+      tfree |= 1;
+      return;
+  }
+  if (p == tmp[1]) {
+      tfree |= 2;
+      return;
+  }
+  panic("tmpfree");
+}
+
+void *tmpbuf(void)
+{
+   if (tfree & 1) {
+       tfree &= ~1;
+       return tmp[0];
+   }
+   if (tfree & 2) {
+       tfree &= ~2;
+       return tmp[1];
+   }
+   panic("tmpbuf");
+}

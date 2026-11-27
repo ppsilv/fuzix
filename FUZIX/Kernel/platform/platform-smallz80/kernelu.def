@@ -1,0 +1,23 @@
+;	FUZIX mnemonics for memory addresses etc
+;
+;
+;	The U_DATA address. If we are doing a normal build this is the start
+;	of common memory. We do actually have a symbol for udata so
+;	eventually this needs to go away
+;
+U_DATA__TOTALSIZE           .equ 0x200        ; 256+256 bytes @ F000
+;
+;	For special platforms that have external memory protection hardware
+;	Just say 0.
+;
+#undef Z80_MMU_HOOKS
+
+PROGBASE		    .equ 0x4000
+PROGLOAD		    .equ 0x4000
+#define CONFIG_SWAP
+U_DATA_STASH		    .equ 0xBE00	      ; BE00-BFFF
+Z180_IO_BASE		    .equ 0x00
+;
+;	The number of disk buffers. Must match config.h
+;
+NBUFS			    .equ 5

@@ -1,0 +1,168 @@
+;
+; memory banking for external memory cartridge
+;
+; Copyright 2015 Tormod Volden
+;
+
+	; exported
+	.export size_ram
+	.export map_kernel
+	.export map_proc
+	.export map_proc_a
+	.export map_proc_always
+	.export map_save
+	.export map_restore
+	.export copybank
+
+banksel	.equ 0xFFBF
+bankoff	.equ 0xFFBE
+sammap1	.equ 0xFFDF
+sammap0	.equ 0xFFDE
+
+#include "kernel.def"
+#include "../../cpu-6809/kernel09.def"
+
+	.discard
+
+; Sets ramsize, procmem, membanks
+size_ram:
+	ldx #0xFEFF	; test location, no code can be preloaded here!
+	clra
+zbank:	sta banksel	; clear test byte on all possible banks
+	clr ,x
+	inca
+	cmpa #16
+	blo zbank
+	sta sammap1	; internal 64K
+	clr ,x
+	sta sammap0
+	clra		; now test writing to banks
+	ldb #0xA5
+size_next:
+	sta banksel
+	cmpb ,x		; if value was there already we have probably wrapped around
+	beq size_nonram
+	stb ,x
+	cmpb ,x
+	bne size_nonram
+	inca
+	cmpa #16
+	bne size_next
+size_nonram:
+	clr banksel	; leave bank 0 selected and kdata mapped in
+	sta sammap1	; check for internal 64K
+	cmpb ,x		; already same value?
+	bne notsame
+	incb		; use another value
+notsame:stb ,x
+	cmpb ,x
+	bne int32k
+	clrb
+	inca		; add count for internal upper 32K
+int32k:	sta sammap0
+	stb _internal32k
+	sta _membanks
+	inca		; add the internal lower 32K to the count
+	ldb #32
+	mul
+	std _ramsize
+	subd #48	; whatever the kernel occupies
+	std _procmem
+	rts
+
+	.common
+
+map_kernel:
+	pshs a
+	lda #0	
+	sta map_copy
+	sta banksel
+	sta sammap0
+	puls a,pc
+
+map_proc:
+	tsta
+	beq map_kernel
+map_proc_a:
+	sta map_copy
+	bmi map1	; map 128 is for the internal upper 32K
+	sta sammap0
+	sta banksel
+	rts
+map1:	sta sammap1
+	rts
+
+map_proc_always:
+	pshs a
+	lda _udata + U_DATA__U_PAGE+1		; LSB of 16-bit page
+map_set_a:
+	sta map_copy
+	bmi map1a
+	sta sammap0
+	sta banksel
+	puls a,pc
+map1a:	sta sammap1
+	puls a,pc
+	
+map_save:
+	pshs a
+	lda map_copy
+	sta map_store
+	puls a,pc
+
+map_restore:
+	pshs a
+	lda map_store
+	bra map_set_a
+
+; optimized bank copy for fork
+; src bank in A, dst bank in B, start in X, end in U
+copybank:
+	pshs dp,a
+	lda #0xff
+	tfr a,dp
+	puls a
+	tsta
+	bmi copymap1b	; from SAM map 1 to bank B
+	tstb
+	bmi copyamap1	; from bank A to SAM map 1
+	stu endcp
+copyf:	sta @banksel
+	ldu ,x
+	stb @banksel
+	stu ,x++
+	cmpx endcp
+	blo copyf
+copyret:stb map_copy
+	puls dp,pc
+
+copymap1b:
+	stu endcp
+	stb @banksel
+copyfb:	sta @sammap1
+	ldu ,x
+	sta @sammap0
+	stu ,x++
+	cmpx endcp
+	blo copyfb
+	bra copyret
+
+copyamap1:
+	stu endcp
+	sta @banksel
+copyfa:	sta @sammap0
+	ldu ,x
+	sta @sammap1
+	stu ,x++
+	cmpx endcp
+	blo copyfa
+	bra copyret
+
+	.commondata
+
+endcp:
+	.word	0
+map_store:
+	.byte	0
+map_copy:
+	.byte	0

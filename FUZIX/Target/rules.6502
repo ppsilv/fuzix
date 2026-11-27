@@ -1,0 +1,12 @@
+CC = fcc -m6502
+AS = fcc -m6502
+LINKER = $(FUZIX_ROOT)/Library/link/ld6502
+CFLAGS = -X -Os -m6502 -D__STDC__ -c -I$(FUZIX_ROOT)/Library/include -I$(FUZIX_ROOT)/Library/include/6502
+LINKER_OPT =
+LINKER_TAIL = -L $(FUZIX_ROOT)/Library/libs -lc6502 -M
+AS_OPT = -o
+CRT0 = $(FUZIX_ROOT)/Library/libs/crt0_6502.o
+CRT0NS = $(FUZIX_ROOT)/Library/libs/crt0nostdio_6502.o
+HOSTCC = cc
+.SUFFIXES: .c .o
+

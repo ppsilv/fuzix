@@ -1,0 +1,74 @@
+#!/bin/sh
+( cat ps2bitbang-itx-kbd.hdr
+template <../..//dev/ps2bitbang-z80.tmpl kbd 0x42 0x42 255 255 kbd_bit_in kbd_bit_out \
+"	; Critical path is reading port C so we point C at that by default
+	; We need port A
+	dec	c
+	dec	c
+	in	a,(c)
+	and	0xBF		; force clock down
+	or	0x80		; float data
+	out	(c),a
+	inc	c
+	inc	c
+" "	in	a,(c)		; needs to be very fast
+	and	0x40		; caller already deals with timeout
+" "	dec	c
+	dec	c
+	in	a,(c)
+	or	0x40		; float the clock
+	out	(c),a
+	inc	c
+	inc	c
+" "	dec	c
+	dec	c
+	in	a,(c)
+	and	0xBF
+	out	(c),a
+	inc	c
+	inc	c
+" "	dec	c
+	dec	c
+	in	a,(c)
+	and	0x7F
+	out	(c),a
+	inc	c
+	inc	c"
+) >ps2bitbang-itx-kbd.S
+
+( cat ps2bitbang-itx-mouse.hdr
+template <../../dev/ps2bitbang-z80.tmpl mouse 0x42 0x42 255 255 mouse_bit_in mouse_bit_out \
+"	; Critical path is reading port C so we point C at that by default
+	; We need port A
+	dec	c
+	dec	c
+	in	a,(c)
+	and	0xBF		; force clock down
+	or	0x80		; float data
+	out	(c),a
+	inc	c
+	inc	c
+" "	in	a,(c)		; needs to be very fast
+	and	0x40		; caller already deals with timeout
+" "	dec	c
+	dec	c
+	in	a,(c)
+	or	0x40		; float the clock
+	out	(c),a
+	inc	c
+	inc	c
+" "	dec	c
+	dec	c
+	in	a,(c)
+	and	0xBF
+	out	(c),a
+	inc	c
+	inc	c
+" "	dec	c
+	dec	c
+	in	a,(c)
+	and	0x7F
+	out	(c),a
+	inc	c
+	inc	c"
+) >ps2bitbang-itx-mouse.S
